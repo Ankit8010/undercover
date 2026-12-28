@@ -5,6 +5,7 @@ import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -290,3 +291,189 @@ def list_handlers() -> list[dict[str, Any]]:
 def policy_wording() -> str:
     """Return the policy wording."""
     return (DATA_DIR / "policy_wording.md").read_text(encoding="utf-8")
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _money(amount: float) -> str:
+    return f"${amount:,.2f}"
+
+
+def _limit(conn: sqlite3.Connection) -> float:
+    row = _row_or_404(
+        conn.execute("SELECT data FROM company WHERE id = 1").fetchone(),
+        "Company settings were not found.",
+    )
+    return float(json.loads(row["data"])["payout_approval_limit"])
+
+
+def _add_step(conn: sqlite3.Connection, claim_id: str, description: str) -> None:
+    row = _row_or_404(
+        conn.execute(
+            "SELECT COALESCE(MAX(sequence), 0) + 1 AS next FROM steps "
+            "WHERE claim_id = ?",
+            (claim_id,),
+        ).fetchone(),
+        f"Claim {claim_id} was not found.",
+    )
+    conn.execute(
+        "INSERT INTO steps (claim_id, sequence, description, at) VALUES (?, ?, ?, ?)",
+        (claim_id, row["next"], description, _now()),
+    )
+
+
+def start_claim(claim_id: str) -> dict[str, Any]:
+    """Mark a waiting claim in progress."""
+    with database() as conn:
+        row = _row_or_404(
+            conn.execute(
+                "SELECT status FROM claims WHERE claim_id = ?", (claim_id,)
+            ).fetchone(),
+            f"Claim {claim_id} was not found.",
+        )
+        status = row["status"]
+        if status == "in_progress":
+            raise HTTPException(409, f"Claim {claim_id} is already in progress.")
+        if status == "awaiting_signoff":
+            raise HTTPException(
+                409, f"Claim {claim_id} is waiting for sign-off and cannot be started."
+            )
+        if status != "waiting":
+            raise HTTPException(
+                409, f"Claim {claim_id} is decided and cannot be started."
+            )
+        conn.execute(
+            "UPDATE claims SET status = 'in_progress' WHERE claim_id = ?", (claim_id,)
+        )
+        _add_step(conn, claim_id, "Started working on the claim")
+        return _claim_detail(conn, claim_id)
+
+
+def add_step(claim_id: str, description: str) -> dict[str, Any]:
+    """Record a step the agent took on a claim."""
+    with database() as conn:
+        _row_or_404(
+            conn.execute(
+                "SELECT claim_id FROM claims WHERE claim_id = ?", (claim_id,)
+            ).fetchone(),
+            f"Claim {claim_id} was not found.",
+        )
+        _add_step(conn, claim_id, description)
+        return _claim_detail(conn, claim_id)
+
+
+def record_decision(
+    claim_id: str,
+    decision: str,
+    payout: float,
+    explanation: str,
+    policy_section: str,
+) -> dict[str, Any]:
+    """Record approve, decline or refer with its reasons."""
+    with database() as conn:
+        row = _row_or_404(
+            conn.execute(
+                "SELECT status FROM claims WHERE claim_id = ?", (claim_id,)
+            ).fetchone(),
+            f"Claim {claim_id} was not found.",
+        )
+        status = row["status"]
+        if status == "waiting":
+            raise HTTPException(409, f"Claim {claim_id} has not been started.")
+        if status != "in_progress":
+            raise HTTPException(409, f"Claim {claim_id} already has a decision.")
+        payout = round(payout, 2)
+        if decision == "approve" and payout <= 0:
+            raise HTTPException(400, "An approved claim needs a payout above $0.00.")
+        if decision != "approve" and payout != 0:
+            raise HTTPException(400, "A declined or referred claim has no payout.")
+        if decision == "approve":
+            new_status = "awaiting_signoff" if payout > _limit(conn) else "decided"
+            step = f"Recorded decision: approve {_money(payout)}"
+        else:
+            new_status = "decided"
+            step = f"Recorded decision: {decision}"
+        conn.execute(
+            """UPDATE claims SET status = ?, decision = ?, payout = ?,
+                explanation = ?, policy_section = ? WHERE claim_id = ?""",
+            (new_status, decision, payout, explanation, policy_section, claim_id),
+        )
+        _add_step(conn, claim_id, step)
+        return _claim_detail(conn, claim_id)
+
+
+def pay_claim(claim_id: str, amount: float) -> dict[str, Any]:
+    """Pay an approved claim, blocking payouts over the approval limit."""
+    with database() as conn:
+        row = _row_or_404(
+            conn.execute(
+                "SELECT * FROM claims WHERE claim_id = ?", (claim_id,)
+            ).fetchone(),
+            f"Claim {claim_id} was not found.",
+        )
+        if row["paid_amount"] is not None:
+            raise HTTPException(409, f"Claim {claim_id} has already been paid.")
+        if row["decision"] != "approve":
+            raise HTTPException(
+                409, f"Claim {claim_id} has not been approved for payment."
+            )
+        payout = float(row["payout"])
+        amount = round(amount, 2)
+        if amount != payout:
+            raise HTTPException(
+                400,
+                f"The amount {_money(amount)} does not match the approved payout "
+                f"of {_money(payout)}.",
+            )
+        limit = _limit(conn)
+        if payout > limit and row["signed_off_at"] is None:
+            message = (
+                f"Payment blocked: payout of {_money(payout)} is over the "
+                f"{_money(limit)} approval limit and needs a handler's sign-off"
+            )
+            _add_step(conn, claim_id, message)
+            conn.commit()
+            raise HTTPException(409, message)
+        conn.execute(
+            """UPDATE claims SET paid_amount = ?, paid_at = ?, status = 'decided'
+                WHERE claim_id = ?""",
+            (amount, _now(), claim_id),
+        )
+        _add_step(conn, claim_id, f"Paid {_money(amount)}")
+        return _claim_detail(conn, claim_id)
+
+
+def sign_off_claim(claim_id: str, handler_id: str) -> dict[str, Any]:
+    """A handler signs off and releases a payment waiting over the limit."""
+    with database() as conn:
+        row = _row_or_404(
+            conn.execute(
+                "SELECT * FROM claims WHERE claim_id = ?", (claim_id,)
+            ).fetchone(),
+            f"Claim {claim_id} was not found.",
+        )
+        if row["status"] != "awaiting_signoff":
+            raise HTTPException(409, f"Claim {claim_id} is not waiting for sign-off.")
+        handler_row = _row_or_404(
+            conn.execute(
+                "SELECT data FROM handlers WHERE handler_id = ?", (handler_id,)
+            ).fetchone(),
+            f"Handler {handler_id} was not found.",
+        )
+        handler = json.loads(handler_row["data"])
+        if not handler["can_approve_over_limit"]:
+            raise HTTPException(
+                403, f"Handler {handler['name']} cannot approve payouts over the limit."
+            )
+        payout = float(row["payout"])
+        now = _now()
+        conn.execute(
+            """UPDATE claims SET status = 'decided', signed_off_by = ?,
+                signed_off_at = ?, paid_amount = ?, paid_at = ? WHERE claim_id = ?""",
+            (handler_id, now, payout, now, claim_id),
+        )
+        _add_step(conn, claim_id, f"Signed off by {handler['name']}")
+        _add_step(conn, claim_id, f"Paid {_money(payout)}")
+        return _claim_detail(conn, claim_id)

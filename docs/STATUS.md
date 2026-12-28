@@ -1,8 +1,8 @@
 # Status
 
-Phase 1 of the pilot is built.
+Phases 1 and 2 of the pilot are built.
 
-- `backend/`: FastAPI and SQLite, seeded from `data/`. Read operations for the claims queue, a claim in full, policies, customers, the policy wording and handlers. The backend never loads `data/evals/`, `data/security/` or `data/claims_manual.md`.
+- `backend/`: FastAPI and SQLite, seeded from `data/`. Read operations for the claims queue, a claim in full, policies, customers, the policy wording and handlers, plus starting a claim, recording steps and decisions, paying and handler sign-off. Paying over $1,000.00 is blocked until a handler signs off. The backend never loads `data/evals/`, `data/security/` or `data/claims_manual.md`.
 - `agent/` and `dashboard/`: the hello-world skeleton remains.
 
 ## Running

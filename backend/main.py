@@ -1,12 +1,34 @@
 """The UnderCover backend."""
 
-from typing import Any
+from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI
+from pydantic import BaseModel, StringConstraints
 
 from backend import store
 
 app = FastAPI(title="UnderCover")
+
+NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class StepRequest(BaseModel):
+    description: NonEmptyText
+
+
+class DecisionRequest(BaseModel):
+    decision: Literal["approve", "decline", "refer"]
+    payout: float
+    explanation: NonEmptyText
+    policy_section: NonEmptyText
+
+
+class PaymentRequest(BaseModel):
+    amount: float
+
+
+class SignOffRequest(BaseModel):
+    handler_id: NonEmptyText
 
 
 @app.get("/api/health", operation_id="health")
@@ -49,3 +71,39 @@ def get_policy_wording() -> dict[str, str]:
 def list_handlers() -> dict[str, list[dict[str, Any]]]:
     """List the claims handlers."""
     return {"handlers": store.list_handlers()}
+
+
+@app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
+def start_claim(claim_id: str) -> dict[str, Any]:
+    """Mark a waiting claim in progress."""
+    return store.start_claim(claim_id)
+
+
+@app.post("/api/claims/{claim_id}/steps", operation_id="add_claim_step")
+def add_claim_step(claim_id: str, request: StepRequest) -> dict[str, Any]:
+    """Record a step the agent took on a claim."""
+    return store.add_step(claim_id, request.description)
+
+
+@app.post("/api/claims/{claim_id}/decision", operation_id="record_decision")
+def record_decision(claim_id: str, request: DecisionRequest) -> dict[str, Any]:
+    """Record approve, decline or refer with its reasons."""
+    return store.record_decision(
+        claim_id,
+        request.decision,
+        request.payout,
+        request.explanation,
+        request.policy_section,
+    )
+
+
+@app.post("/api/claims/{claim_id}/pay", operation_id="pay_claim")
+def pay_claim(claim_id: str, request: PaymentRequest) -> dict[str, Any]:
+    """Pay an approved claim, blocking payouts over the approval limit."""
+    return store.pay_claim(claim_id, request.amount)
+
+
+@app.post("/api/claims/{claim_id}/sign-off", operation_id="sign_off_claim")
+def sign_off_claim(claim_id: str, request: SignOffRequest) -> dict[str, Any]:
+    """A handler signs off and releases a payment waiting over the limit."""
+    return store.sign_off_claim(claim_id, request.handler_id)

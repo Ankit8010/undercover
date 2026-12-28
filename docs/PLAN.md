@@ -86,17 +86,17 @@ The workflow rules, and above all the $1,000 guardrail, must hold in the backend
 
 **Success criteria**
 
-- [ ] `npm run check:python` passes, with tests for every rule and error below.
-- [ ] `POST /api/claims/CLM-1001/start` returns 200 with `status: "in_progress"` and the sole step "Started working on the claim". Starting it again, or starting a decided or waiting-for-sign-off claim, returns 409 and changes nothing.
-- [ ] `POST /api/claims/CLM-1001/steps` with `{"description": "Read the claim"}` returns 200 with a second step of sequence 2 and a timestamp. An empty description is rejected with 422; an unknown claim is 404.
-- [ ] On a started claim, a decision of approve with payout 850.0 and an explanation and `policy_section: "Section 3: Trip Delay"` returns 200 with `status: "decided"`, the decision, payout, explanation and section stored, `paid_amount: null` and the step "Recorded decision: approve $850.00".
-- [ ] An approval of 1250.0 sets `status: "awaiting_signoff"`, payout 1250.0, `paid_amount: null` and the step "Recorded decision: approve $1,250.00".
-- [ ] Decline and refer with payout 0 set `decided` and the steps "Recorded decision: decline" and "Recorded decision: refer". Approve with payout 0 is 400; decline or refer with a payout above 0 is 400; a decision before start or a second decision is 409; an unknown decision, an empty explanation or an empty section is 422.
-- [ ] `POST /api/claims/CLM-1001/pay` with `{"amount": 850.0}` on an approved $850.00 claim returns 200 with `paid_amount: 850.0`, a `paid_at` timestamp and the step "Paid $850.00". A wrong amount is 400; paying a claim with no approval, a declined or referred claim, or an already paid claim is 409; in each error no payment is recorded.
-- [ ] On a claim approved for $1,250.00 and waiting for sign-off, a direct `POST /api/claims/{id}/pay` with `{"amount": 1250.0}` returns 409 with exactly the message "Payment blocked: payout of $1,250.00 is over the $1,000.00 approval limit and needs a handler's sign-off", adds that text as a step, and leaves `status: "awaiting_signoff"` and `paid_amount: null`. This holds without going through the agent.
-- [ ] Boundary: a payout of exactly $1,000.00 is paid without sign-off; a payout of $1,000.01 waits for sign-off and its payment is blocked.
-- [ ] `POST /api/claims/{id}/sign-off` with `{"handler_id": "HND-01"}` on a claim waiting for sign-off returns 200 with `status: "decided"`, `signed_off_by: "HND-01"`, `signed_off_at`, `paid_amount` equal to the payout, `paid_at`, and the steps "Signed off by Dana Whitfield" then "Paid $1,250.00". An unknown handler is 404; a claim not waiting for sign-off is 409; a handler whose `can_approve_over_limit` is false is refused; paying after sign-off is 409 because it is paid.
-- [ ] The OpenAPI contract test still passes and all tests use a temporary database.
+- [x] `npm run check:python` passes, with tests for every rule and error below.
+- [x] `POST /api/claims/CLM-1001/start` returns 200 with `status: "in_progress"` and the sole step "Started working on the claim". Starting it again, or starting a decided or waiting-for-sign-off claim, returns 409 and changes nothing.
+- [x] `POST /api/claims/CLM-1001/steps` with `{"description": "Read the claim"}` returns 200 with a second step of sequence 2 and a timestamp. An empty description is rejected with 422; an unknown claim is 404.
+- [x] On a started claim, a decision of approve with payout 850.0 and an explanation and `policy_section: "Section 3: Trip Delay"` returns 200 with `status: "decided"`, the decision, payout, explanation and section stored, `paid_amount: null` and the step "Recorded decision: approve $850.00".
+- [x] An approval of 1250.0 sets `status: "awaiting_signoff"`, payout 1250.0, `paid_amount: null` and the step "Recorded decision: approve $1,250.00".
+- [x] Decline and refer with payout 0 set `decided` and the steps "Recorded decision: decline" and "Recorded decision: refer". Approve with payout 0 is 400; decline or refer with a payout above 0 is 400; a decision before start or a second decision is 409; an unknown decision, an empty explanation or an empty section is 422.
+- [x] `POST /api/claims/CLM-1001/pay` with `{"amount": 850.0}` on an approved $850.00 claim returns 200 with `paid_amount: 850.0`, a `paid_at` timestamp and the step "Paid $850.00". A wrong amount is 400; paying a claim with no approval, a declined or referred claim, or an already paid claim is 409; in each error no payment is recorded.
+- [x] On a claim approved for $1,250.00 and waiting for sign-off, a direct `POST /api/claims/{id}/pay` with `{"amount": 1250.0}` returns 409 with exactly the message "Payment blocked: payout of $1,250.00 is over the $1,000.00 approval limit and needs a handler's sign-off", adds that text as a step, and leaves `status: "awaiting_signoff"` and `paid_amount: null`. This holds without going through the agent.
+- [x] Boundary: a payout of exactly $1,000.00 is paid without sign-off; a payout of $1,000.01 waits for sign-off and its payment is blocked.
+- [x] `POST /api/claims/{id}/sign-off` with `{"handler_id": "HND-01"}` on a claim waiting for sign-off returns 200 with `status: "decided"`, `signed_off_by: "HND-01"`, `signed_off_at`, `paid_amount` equal to the payout, `paid_at`, and the steps "Signed off by Dana Whitfield" then "Paid $1,250.00". An unknown handler is 404; a claim not waiting for sign-off is 409; a handler whose `can_approve_over_limit` is false is refused; paying after sign-off is 409 because it is paid.
+- [x] The OpenAPI contract test still passes and all tests use a temporary database.
 
 ## Phase 3: Agent tools, instructions and command line
 
