@@ -1,4 +1,31 @@
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
+
 import { defineConfig } from "@playwright/test";
+
+// On Linux without root, optional Chromium libraries can live here.
+function browserEnv(): Record<string, string> | undefined {
+  if (process.platform !== "linux") {
+    return undefined;
+  }
+  const libs = path.join(homedir(), ".local", "lib", "playwright-deps");
+  if (!existsSync(libs)) {
+    return undefined;
+  }
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value !== undefined) {
+      env[key] = value;
+    }
+  }
+  env.LD_LIBRARY_PATH = env.LD_LIBRARY_PATH
+    ? `${libs}:${env.LD_LIBRARY_PATH}`
+    : libs;
+  return env;
+}
+
+const env = browserEnv();
 
 export default defineConfig({
   testDir: "e2e",
@@ -6,7 +33,10 @@ export default defineConfig({
   reporter: "list",
   workers: 1,
   globalSetup: "./e2e/global-setup.ts",
-  use: { baseURL: "http://localhost:5174" },
+  use: {
+    baseURL: "http://localhost:5174",
+    ...(env === undefined ? {} : { launchOptions: { env } }),
+  },
   webServer: [
     {
       command: "uv run -m uvicorn backend.main:app --port 8001",
