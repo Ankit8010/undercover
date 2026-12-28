@@ -1,11 +1,37 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { ClaimPage } from "./ClaimPage";
 import { InstructionsPage } from "./InstructionsPage";
 import { QueuePage } from "./QueuePage";
 
-type View = "claims" | "instructions";
+type View =
+  | { page: "claims" }
+  | { page: "claim"; claimId: string }
+  | { page: "instructions" };
 
 export function App() {
-  const [view, setView] = useState<View>("claims");
+  const [view, setView] = useState<View>({ page: "claims" });
+
+  let content: ReactNode;
+  if (view.page === "claims") {
+    content = (
+      <QueuePage
+        onOpenClaim={(claimId) => {
+          setView({ page: "claim", claimId });
+        }}
+      />
+    );
+  } else if (view.page === "claim") {
+    content = (
+      <ClaimPage
+        claimId={view.claimId}
+        onBack={() => {
+          setView({ page: "claims" });
+        }}
+      />
+    );
+  } else {
+    content = <InstructionsPage />;
+  }
 
   return (
     <div className="app">
@@ -20,11 +46,13 @@ export function App() {
           <button
             type="button"
             className={
-              view === "claims" ? "nav-link nav-link-active" : "nav-link"
+              view.page === "instructions"
+                ? "nav-link"
+                : "nav-link nav-link-active"
             }
-            aria-current={view === "claims" ? "page" : undefined}
+            aria-current={view.page === "instructions" ? undefined : "page"}
             onClick={() => {
-              setView("claims");
+              setView({ page: "claims" });
             }}
           >
             Claims
@@ -32,18 +60,20 @@ export function App() {
           <button
             type="button"
             className={
-              view === "instructions" ? "nav-link nav-link-active" : "nav-link"
+              view.page === "instructions"
+                ? "nav-link nav-link-active"
+                : "nav-link"
             }
-            aria-current={view === "instructions" ? "page" : undefined}
+            aria-current={view.page === "instructions" ? "page" : undefined}
             onClick={() => {
-              setView("instructions");
+              setView({ page: "instructions" });
             }}
           >
             Agent instructions
           </button>
         </nav>
       </header>
-      <main>{view === "claims" ? <QueuePage /> : <InstructionsPage />}</main>
+      <main>{content}</main>
     </div>
   );
 }

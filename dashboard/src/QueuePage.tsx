@@ -4,6 +4,7 @@ import { DECISION_LABELS, formatMoney, STATUS_LABELS } from "./format";
 
 interface QueuePageProps {
   readonly refreshMs?: number;
+  readonly onOpenClaim?: (claimId: string) => void;
 }
 
 function decisionText(claim: ClaimSummary): string {
@@ -17,7 +18,7 @@ function decisionText(claim: ClaimSummary): string {
   return label;
 }
 
-export function QueuePage({ refreshMs = 2000 }: QueuePageProps) {
+export function QueuePage({ refreshMs = 2000, onOpenClaim }: QueuePageProps) {
   const [claims, setClaims] = useState<ClaimSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,7 +83,21 @@ export function QueuePage({ refreshMs = 2000 }: QueuePageProps) {
           <tbody>
             {claims.map((claim) => (
               <tr key={claim.claim_id}>
-                <td className="mono">{claim.claim_id}</td>
+                <td>
+                  {onOpenClaim === undefined ? (
+                    <span className="mono">{claim.claim_id}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="claim-link mono"
+                      onClick={() => {
+                        onOpenClaim(claim.claim_id);
+                      }}
+                    >
+                      {claim.claim_id}
+                    </button>
+                  )}
+                </td>
                 <td>{claim.customer_name}</td>
                 <td>{claim.summary}</td>
                 <td className="mono amount">
