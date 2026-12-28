@@ -293,6 +293,11 @@ def policy_wording() -> str:
     return (DATA_DIR / "policy_wording.md").read_text(encoding="utf-8")
 
 
+def instructions() -> str:
+    """Return the agent's instructions."""
+    return INSTRUCTIONS_PATH.read_text(encoding="utf-8")
+
+
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 

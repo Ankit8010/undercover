@@ -73,6 +73,12 @@ def list_handlers() -> dict[str, list[dict[str, Any]]]:
     return {"handlers": store.list_handlers()}
 
 
+@app.get("/api/instructions", operation_id="get_instructions")
+def get_instructions() -> dict[str, str]:
+    """Get the agent's instructions, read only."""
+    return {"instructions": store.instructions()}
+
+
 @app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
 def start_claim(claim_id: str) -> dict[str, Any]:
     """Mark a waiting claim in progress."""

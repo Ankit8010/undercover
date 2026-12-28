@@ -131,6 +131,17 @@ def test_handlers(client):
     assert handlers[0]["can_approve_over_limit"] is True
 
 
+def test_instructions(client):
+    response = client.get("/api/instructions")
+    assert response.status_code == 200
+    instructions_file = (
+        Path(__file__).resolve().parents[1] / "instructions.md"
+    ).read_text(encoding="utf-8")
+    assert response.json() == {"instructions": instructions_file}
+    spec = client.get("/openapi.json").json()
+    assert set(spec["paths"]["/api/instructions"]) == {"get"}
+
+
 def test_seeded_claims_match_queue_only(client):
     claims = client.get("/api/claims").json()["claims"]
     ids = {claim["claim_id"] for claim in claims}
