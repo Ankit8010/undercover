@@ -152,14 +152,14 @@ The team sees the queue first, and the instructions page completes the read-only
 
 **Success criteria**
 
-- [ ] `npm run check` passes: Python checks, TypeScript format, lint, types, vitest with at least 80% statement coverage, and Playwright e2e.
-- [ ] With `npm run dev` and a fresh database, the browser (checked with the Playwright MCP server) at http://localhost:5173 shows "UnderCover", the navigation "Claims" and "Agent instructions", and the queue. All 25 claims are listed in queue order; the first row is CLM-1001, Maya Patel, "Flight home canceled by the airline, rebooked the next morning", $420.00, "Waiting". No exclamation marks; money always formatted like $1,250.00.
-- [ ] The status badges show the labels Waiting, In progress, Waiting for sign-off and Decided with the brand palette and the ink contrast BRAND.md asks for.
-- [ ] Live update: after `POST /api/claims/CLM-1001/start` from the terminal, the queue shows CLM-1001 as "In progress" within 2 seconds without reloading; a decision and payment recorded through the API update the row to "Waiting for sign-off" or "Decided" with its decision and payout within 2 seconds.
-- [ ] "Agent instructions" shows the full text from `GET /api/instructions` as read-only content, with no editable field or save button on the page.
-- [ ] The look follows BRAND.md in both light and dark system color schemes (checked in the browser): fonts as named, rounded panels without outlines, no border on one edge of a panel, no thin line across the top of the page, no heavy gradients, light on `#F0F4F5` with white panels or dark on `#04232E` with black panels.
-- [ ] Unit tests cover the queue rendering and order, status labels, polling refresh, instructions read-only view, navigation, and loading and error states.
-- [ ] Playwright e2e tests cover the queue with all 25 claims and the instructions page, against a fresh test database.
+- [x] `npm run check` passes: Python checks, TypeScript format, lint, types, vitest with at least 80% statement coverage, and Playwright e2e.
+- [x] With `npm run dev` and a fresh database, the browser (checked with the Playwright MCP server) at http://localhost:5173 shows "UnderCover", the navigation "Claims" and "Agent instructions", and the queue. All 25 claims are listed in queue order; the first row is CLM-1001, Maya Patel, "Flight home canceled by the airline, rebooked the next morning", $420.00, "Waiting". No exclamation marks; money always formatted like $1,250.00.
+- [x] The status badges show the labels Waiting, In progress, Waiting for sign-off and Decided with the brand palette and the ink contrast BRAND.md asks for.
+- [x] Live update: after `POST /api/claims/CLM-1001/start` from the terminal, the queue shows CLM-1001 as "In progress" within 2 seconds without reloading; a decision and payment recorded through the API update the row to "Waiting for sign-off" or "Decided" with its decision and payout within 2 seconds.
+- [x] "Agent instructions" shows the full text from `GET /api/instructions` as read-only content, with no editable field or save button on the page.
+- [x] The look follows BRAND.md in both light and dark system color schemes (checked in the browser): fonts as named, rounded panels without outlines, no border on one edge of a panel, no thin line across the top of the page, no heavy gradients, light on `#F0F4F5` with white panels or dark on `#04232E` with black panels.
+- [x] Unit tests cover the queue rendering and order, status labels, polling refresh, instructions read-only view, navigation, and loading and error states.
+- [x] Playwright e2e tests cover the queue with all 25 claims and the instructions page, against a fresh test database.
 
 ## Phase 5: Claim detail, live steps and sign-off
 

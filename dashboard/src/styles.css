@@ -1,0 +1,245 @@
+:root {
+  color-scheme: light dark;
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --page-bg: #f0f4f5;
+  --panel-bg: #ffffff;
+  --ink: #073b4c;
+  --ink-muted: #46626e;
+  --sea-green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+  --ink-on-bright: #073b4c;
+  --ink-on-cerulean: #ffffff;
+  --ink-on-raspberry: #ffffff;
+  --row-alt: rgba(7, 59, 76, 0.035);
+  --row-hover: rgba(6, 214, 160, 0.12);
+  --shadow: 0 1px 2px rgba(7, 59, 76, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page-bg: #04232e;
+    --panel-bg: #000000;
+    --ink: #cdd8db;
+    --ink-muted: #9bb0b6;
+    --row-alt: rgba(205, 216, 219, 0.05);
+    --row-hover: rgba(6, 214, 160, 0.14);
+    --shadow: none;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page-bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.6rem;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3 {
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+
+p {
+  margin: 0 0 12px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.app {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 24px 64px;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.tagline {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  color: var(--ink-muted);
+  margin: 6px 0 0;
+}
+
+.main-nav {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: var(--panel-bg);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+}
+
+.nav-link {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.nav-link-active {
+  background: var(--sea-green);
+  color: var(--ink-on-bright);
+}
+
+.nav-link:focus-visible,
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--cerulean);
+  outline-offset: 2px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.muted {
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.panel {
+  background: var(--panel-bg);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.notice {
+  background: var(--panel-bg);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin: 0;
+}
+
+.notice-error {
+  background: var(--raspberry);
+  color: var(--ink-on-raspberry);
+}
+
+.table-panel {
+  padding: 8px;
+  overflow-x: auto;
+}
+
+.claims-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.claims-table th {
+  text-align: left;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  color: var(--ink-muted);
+  padding: 12px 14px;
+}
+
+.claims-table td {
+  padding: 12px 14px;
+  vertical-align: top;
+}
+
+.claims-table tbody tr:nth-child(even) {
+  background: var(--row-alt);
+}
+
+.claims-table tbody tr:hover {
+  background: var(--row-hover);
+}
+
+.amount {
+  white-space: nowrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-waiting {
+  background: var(--cerulean);
+  color: var(--ink-on-cerulean);
+}
+
+.badge-in_progress {
+  background: var(--marigold);
+  color: var(--ink-on-bright);
+}
+
+.badge-awaiting_signoff {
+  background: var(--coral);
+  color: var(--ink-on-bright);
+}
+
+.badge-decided {
+  background: var(--sea-green);
+  color: var(--ink-on-bright);
+}
+
+.instructions {
+  padding: 24px;
+}
+
+.instructions pre {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
