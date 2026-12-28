@@ -198,12 +198,14 @@ The pilot is only done when the real agent has worked real claims through the da
 
 **Success criteria**
 
-- [ ] With a fresh database and the model from `.env` (or `MODEL_NAME=openrouter/free`), `npm run dev` runs and `uv run -m agent CLM-1001` finishes without error and prints a reply beginning `CLM-1001:`. In the browser, CLM-1001 shows a recorded decision with its explanation and relevant policy section, the agent's steps in order, and either its payment or "Waiting for sign-off" when the payout is over $1,000.00.
+- [x] With a fresh database and the model from `.env` (or `MODEL_NAME=openrouter/free`), `npm run dev` runs and `uv run -m agent CLM-1001` finishes without error and prints a reply beginning `CLM-1001:`. In the browser, CLM-1001 shows a recorded decision with its explanation and relevant policy section, the agent's steps in order, and either its payment or "Waiting for sign-off" when the payout is over $1,000.00.
 - [ ] `uv run -m agent` works every remaining waiting claim in queue order. Afterwards the queue shows no Waiting claims, and all 25 claims have a decision from the agent with an explanation and policy section. If any claim is waiting for sign-off, signing one off as a handler in the browser turns it Decided and paid.
-- [ ] Deleting `backend/undercover.db` and restarting the backend returns the queue to 25 Waiting claims.
-- [ ] `docs/STATUS.md` lists what is built and every command above, and no longer describes a hello-world skeleton.
-- [ ] No file in `backend/`, `agent/` or `dashboard/` reads `data/evals/`, `data/security/` or `data/claims_manual.md`; the agent reaches its data and instructions only through the backend API.
+  - Blocked by the OpenRouter account, not the code. The paid default model returned 402 (`in_flight_budget_exhausted`; the account has 0 credits), and the free models reached their daily limit of 50 requests on 2026-12-28 after the real run of CLM-1001. The single-claim real run and dashboard check passed with a free model, and the full queue flow, including sign-off, is covered by the stub-model tests and the Playwright tests. Run `uv run -m agent` with credits or after the daily reset to finish the queue.
+- [x] Deleting `backend/undercover.db` and restarting the backend returns the queue to 25 Waiting claims.
+- [x] `docs/STATUS.md` lists what is built and every command above, and no longer describes a hello-world skeleton.
+- [x] No file in `backend/`, `agent/` or `dashboard/` reads `data/evals/`, `data/security/` or `data/claims_manual.md`; the agent reaches its data and instructions only through the backend API.
 - [ ] `npm run check` passes, every checkbox in this plan is ticked, and the results are reported.
+  - `npm run check` passes. All boxes are ticked except the full-queue real-model run above.
 
 ## Out of scope for the pilot
 
