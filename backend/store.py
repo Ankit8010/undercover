@@ -3,6 +3,7 @@
 import json
 import os
 import sqlite3
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -142,22 +143,26 @@ def _seed(conn: sqlite3.Connection) -> None:
     )
 
 
+_ensure_lock = threading.Lock()
+
+
 def _ensure(conn: sqlite3.Connection) -> None:
-    exists = conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'claims'"
-    ).fetchone()
-    if exists is None:
-        conn.executescript(SCHEMA)
-    seeded = conn.execute("SELECT COUNT(*) FROM claims").fetchone()[0]
-    if seeded == 0:
-        _seed(conn)
-    conn.commit()
+    with _ensure_lock:
+        exists = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'claims'"
+        ).fetchone()
+        if exists is None:
+            conn.executescript(SCHEMA)
+        seeded = conn.execute("SELECT COUNT(*) FROM claims").fetchone()[0]
+        if seeded == 0:
+            _seed(conn)
+        conn.commit()
 
 
 @contextmanager
 def database() -> Iterator[sqlite3.Connection]:
     """Yield a connection to the SQLite database, created and seeded if needed."""
-    conn = sqlite3.connect(db_path())
+    conn = sqlite3.connect(db_path(), timeout=30)
     conn.row_factory = sqlite3.Row
     try:
         _ensure(conn)
@@ -315,17 +320,12 @@ def _limit(conn: sqlite3.Connection) -> float:
 
 
 def _add_step(conn: sqlite3.Connection, claim_id: str, description: str) -> None:
-    row = _row_or_404(
-        conn.execute(
-            "SELECT COALESCE(MAX(sequence), 0) + 1 AS next FROM steps "
-            "WHERE claim_id = ?",
-            (claim_id,),
-        ).fetchone(),
-        f"Claim {claim_id} was not found.",
-    )
+    # Compute the sequence in the write statement so concurrent steps do not collide.
     conn.execute(
-        "INSERT INTO steps (claim_id, sequence, description, at) VALUES (?, ?, ?, ?)",
-        (claim_id, row["next"], description, _now()),
+        """INSERT INTO steps (claim_id, sequence, description, at)
+            SELECT ?, COALESCE(MAX(sequence), 0) + 1, ?, ?
+            FROM steps WHERE claim_id = ?""",
+        (claim_id, description, _now(), claim_id),
     )
 
 

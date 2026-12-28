@@ -1,5 +1,8 @@
 import json
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+
+from backend import store
 
 BLOCKED_1250 = (
     "Payment blocked: payout of $1,250.00 is over the $1,000.00 approval limit "
@@ -95,6 +98,19 @@ def test_add_steps(client):
     missing = client.post("/api/claims/CLM-9999/steps", json={"description": "Read"})
     assert missing.status_code == 404
     assert missing.json() == {"detail": "Claim CLM-9999 was not found."}
+
+
+def test_concurrent_steps_get_distinct_sequences(db_path):
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [
+            pool.submit(store.add_step, "CLM-1001", f"Step {number}")
+            for number in range(8)
+        ]
+        for future in futures:
+            future.result()
+    claim = store.get_claim("CLM-1001")
+    assert sorted(step["sequence"] for step in claim["steps"]) == list(range(1, 9))
+    assert len({step["description"] for step in claim["steps"]}) == 8
 
 
 def test_approve_under_limit(client):
